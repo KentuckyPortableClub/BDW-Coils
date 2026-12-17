@@ -47,3 +47,11 @@ Do not put secrets, private owner names or private drafts in it.
 | FIND NEW: Lexington–Louisville view at zoom 10 | ✅ 2.6 s, 364 leads after default filters, 27 nearby POTA parks treated as covered; name matches caught (Taylorsville Lake WMA → US-1271, Blue Licks → US-1274, KY River Palisades → US-3820); private owners withheld; EXPORT ALL wrote 364 features; PIN + CHECK on Raven Run → INSIDE 749 ac |
 | FIND NEW review (Fable) | ✅ owner scrub verified on all 2,058 KY PAD-US rows; matcher audited on 2,161 names; CPU ≤ 75 ms at zoom 9. Page not re-rendered after the fix |
 | Hidden | ⬜ check after the push: must not be linked from `index.html` |
+
+## Dec 17 2026 update
+
+- **KPC POTA parks (Kentucky key)** group: *POTA park outlines* (all 195 KY parks, incl. Crow Creek US-13674 and Muddygut US-13675, from KPC-Links `data/outlines/US-KY.geojson.gz` + `.p2` + `.p3`) and *POTA trail & river bands* (`data/bands/US-KY.bands.geojson.gz`), build 2026-12-15-100029. `.geojson.gz` files are unpacked in the browser with `DecompressionStream('gzip')`; a catalog entry's `parts` list is joined into one layer.
+- Removed the Oct 10 `ky-overlaps.geojson` layer (Brandon: this GIS tool doesn't need overlaps).
+- PAD-US moved: the old `PAD-US/PAD_US/MapServer` returns 404; the catalog now uses `PAD-US/PAD_US_4_1/MapServer/0` (same fields).
+- 30 more live Kentucky state-server layers: restricted hunting areas, elk public hunting areas / regulated areas / hunting units, every Recreational Trails sublayer (Pine Mountain Trail, Little Shepherd, local, rails-to-trails, KDFWR horse and Blue Water trails, federal ATV / motorcycle / bicycle / horse / hiking), Frontier Trails, multi-use paths, USGS trails, USFS MVUM trails, boat ramps, small-boat access, horse trailheads, wildlife viewing, elk access points, state park points / trailheads / campgrounds, NHD waterbodies, state boundary and scenic byways.
+- Every live URL in `ky-gis-layers.json` answered `?f=pjson` on Dec 17 2026.
