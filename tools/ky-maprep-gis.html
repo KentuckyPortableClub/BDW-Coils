@@ -162,8 +162,8 @@ const KY_BBOX = [-89.62, 36.45, -81.92, 39.20];          /* lon/lat */
 const BANNED = [/33TOOklri9xpic7U/i, /Grant_County_Interactive_Parcel_Map/i, /08912973707d446eb0e87212ffce1ee4/i];
 const ACRE = 4046.8564224;
 const COLORS = ['#1f7a3a','#2a6fdb','#8e44ad','#c0392b','#0e8a8a','#b35900','#6b4f2a','#d1006b','#4a6b00','#3b3b98','#a0522d','#00796b','#7b1fa2','#ef6c00','#1565c0','#558b2f','#ad1457','#5d4037','#00838f','#9e9d24'];
-const GROUPS = {ky_live_kyl:'Kentucky live GIS (KYL)',ky_live_extra:'Kentucky live — more',federal:'Federal',kpc_curated_geojson:'KPC curated GeoJSON (fast)',ky_reference:'Reference',ky_access:'Access points',ky_trails:'Trails',ky_hydro:'Water',ky_parcels:'Parcels (approximate)'};
-const GROUP_ORDER = ['ky_live_kyl','ky_live_extra','federal','kpc_curated_geojson','ky_reference','ky_trails','ky_access','ky_hydro','ky_parcels'];
+const GROUPS = {ky_live_kyl:'Kentucky live GIS (KYL)',ky_live_extra:'Kentucky live — more',federal:'Federal',kpc_pota:'KPC POTA parks (Kentucky key)',kpc_curated_geojson:'KPC curated GeoJSON (fast)',ky_reference:'Reference',ky_access:'Access points',ky_trails:'Trails',ky_hydro:'Water',ky_parcels:'Parcels (approximate)'};
+const GROUP_ORDER = ['ky_live_kyl','ky_live_extra','federal','kpc_pota','kpc_curated_geojson','ky_reference','ky_trails','ky_access','ky_hydro','ky_parcels'];
 const DEFAULT_ON = ['kyl_kdfwr_hunting','kyl_state_parks_boundary','ky_counties'];
 const PRIVATE_FIELD = /(owner|own_nm|^name$|name2|mail|addr|street|grantee|taxpayer|^city$|^state$|^zip|^account|^deed)/i;  /* parcel layers only (Webster: NAME = owner, ADDRESS1/CITY/STATE/ZIPCODE/ACCOUNT/DEED = owner mailing/account) */
 /* a parcel layer = the catalog group, or any service / layer whose name says PVA or parcel (covers layers added from UPDATES) */
@@ -274,6 +274,17 @@ function styleFor(st) {
   const drawn = st.cfg.id === 'kpc_ky_kpc_drawn';
   return {color: st.color, weight: drawn ? 2 : 1.6, opacity: Math.min(1, st.opacity + .25), fillOpacity: st.opacity * 0.35, fillColor: st.color, dashArray: drawn ? '6 6' : null};
 }
+/* Dec 17 2026: read a GeoJSON file that may be gzipped (KPC's data/outlines and data/bands .geojson.gz). GitHub Pages may or may not
+   unpack it on the way (Content-Encoding), so look at the first two bytes: 1f 8b = still gzip, unpack it with DecompressionStream('gzip'). */
+async function fetchGeo(u) {
+  const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const ab = await r.arrayBuffer(), u8 = new Uint8Array(ab);
+  if (u8.length >= 2 && u8[0] === 0x1f && u8[1] === 0x8b) {
+    if (typeof DecompressionStream !== 'function') throw new Error('this browser cannot unpack .gz files (update it)');
+    return JSON.parse(await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  }
+  return JSON.parse(new TextDecoder().decode(ab));
+}
 function makeVectorLayer(st) {
   const g = {lyr: null};
   g.load = async () => {
@@ -282,8 +293,9 @@ function makeVectorLayer(st) {
     try {
       let fc;
       if (kind(st.cfg) === 'geojson') {
-        const r = await fetch(st.cfg.rest_url); if (!r.ok) throw new Error('HTTP ' + r.status);
-        fc = await r.json();
+        /* Dec 17 2026: a catalog entry can be gzipped (.geojson.gz) and/or come in parts (cfg.parts): every part is read and joined */
+        const docs = await Promise.all([st.cfg.rest_url].concat(st.cfg.parts || []).map(fetchGeo));
+        fc = {type: 'FeatureCollection', features: [].concat(...docs.map(d => (d && d.features) || []))};
       } else {
         const feats = await arcQuery(st.cfg.rest_url, {geometry: KY_BBOX.join(','), geometryType: 'esriGeometryEnvelope', spatialRel: 'esriSpatialRelIntersects', maxAllowableOffset: '0.0002', geometryPrecision: '6'});
         fc = {type: 'FeatureCollection', features: feats.filter(f => f.geometry)};
